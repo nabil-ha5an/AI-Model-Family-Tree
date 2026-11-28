@@ -1,0 +1,8 @@
+requests
+pandas
+pyarrow
+networkx>=3.2
+numpy
+scipy
+matplotlib
+powerlaw

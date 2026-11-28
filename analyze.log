@@ -1,0 +1,18 @@
+[   11.9s] loaded |V|=1,000,440 |E|=988,596
+[   19.2s] M1/M2 done (DAG=False)
+D:\MUN\FALL 26\Complex Networks\Project\Final Project\.venv\Lib\site-packages\powerlaw\distributions.py:2792: RuntimeWarning: invalid value encountered in divide
+  return likelihoods/norm
+D:\MUN\FALL 26\Complex Networks\Project\Final Project\.venv\Lib\site-packages\powerlaw\distributions.py:776: UserWarning: No valid fits found for distribution lognormal.
+  warnings.warn(f"No valid fits found for distribution {self.name}.")
+D:\MUN\FALL 26\Complex Networks\Project\Final Project\.venv\Lib\site-packages\powerlaw\distributions.py:808: UserWarning: Fitted parameters are very close to the edge of parameter ranges for distribution exponential; consider changing these ranges.
+  warnings.warn(f'Fitted parameters are very close to the edge of parameter ranges for distribution {self.name}; consider changing these ranges.')
+[   22.8s] M3 done
+[   27.5s] M4 done
+[   29.3s] M6 done
+[   34.7s] M5 done
+[   61.1s] M7 done (alpha=0.98)
+[   68.3s] M8 done
+[   71.6s] M11 done
+[  171.9s] M9 done
+[  208.2s] M10 done
+[  209.6s] all done -> results/summary.json

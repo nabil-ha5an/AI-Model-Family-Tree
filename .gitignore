@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Large data (too big for GitHub; included in the D2L zip instead)
+data/raw/
+data/processed/nodes.csv
+data/processed/edges.csv
+data/processed/metrics/node_generation.csv
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

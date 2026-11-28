@@ -1,0 +1,16 @@
+{
+  "models_in_dump": 3276885,
+  "edges": 988596,
+  "self_loops_dropped": 2177,
+  "edges_to_parent_not_in_dump": 21501,
+  "relation_counts": {
+    "finetune": 380922,
+    "adapter": 348201,
+    "quantized": 209989,
+    "merge": 48572,
+    "unknown": 912
+  },
+  "nodes": 1000440,
+  "parents_not_in_dump": 5046,
+  "models_without_lineage": 2281491
+}
