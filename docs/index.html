@@ -5,89 +5,146 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Model Family Tree</title>
 <meta name="description" content="A complex network study of how open AI models descend from one another on Hugging Face.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-<header class="hero">
-  <div class="wrap">
-    <p class="eyebrow">COMP 6917 Complex Networks · Nabil Hasan</p>
-    <h1>Who descends from whom?</h1>
-    <p class="lede">Almost no open AI model is trained from scratch. Each one is fine-tuned, adapted, quantized or merged from an earlier model. Linking every Hugging Face model to the model it was built from gives a family tree of the whole open AI ecosystem. This page shows what that network looks like.</p>
-    <div class="kpis" id="kpis"></div>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<header class="hero wrap">
+  <h1>Who descends<br>from <em>whom?</em></h1>
+  <div class="hero-grid">
+    <p class="lede">Almost no open AI model is trained from scratch. Each one is fine-tuned, adapted, quantized or merged from an earlier model, and its model card says which. Following those links across Hugging Face gives a family tree of the whole open AI ecosystem: one million models and one million links of descent.</p>
+    <p class="aside-note">A study in seven plates, from data collection to robustness, using the methods of COMP 6917. Scroll down, or skip to the <a href="#explore">model explorer</a>.</p>
   </div>
+  <div class="ledger" id="kpis"></div>
 </header>
 
 <main>
-<section class="wrap" id="grow">
-  <h2><span class="num">01</span> Watch the family tree grow</h2>
-  <p>Each dot is a model and each line points to the model it was built from. Dot size shows how many models were built directly on it. Colour shows which organisation's base model the family goes back to. Press play to watch the network grow month by month.</p>
-  <div class="panel">
-    <div class="controls">
-      <button id="play" aria-label="Play">▶ Play</button>
-      <input type="range" id="month" min="0" max="0" value="0" aria-label="Month">
-      <span id="monthLabel" class="mono"></span>
-      <span id="countLabel" class="mono muted"></span>
+<section class="plate wrap" id="grow">
+  <div class="gutter"><span class="numeral">I</span><span class="tag">The tree</span></div>
+  <div class="body">
+    <h2>Watch the family tree grow</h2>
+    <p>Each dot is a model and each line points to the model it was built from. Dot size shows how many models were built directly on it. Colour shows which organisation's base model the family goes back to. Press play to grow the network month by month.</p>
+    <figure class="figure">
+      <div class="controls">
+        <button id="play" aria-label="Play">Play</button>
+        <input type="range" id="month" min="0" max="0" value="0" aria-label="Month">
+        <span id="monthLabel" class="mono"></span>
+        <span id="countLabel" class="mono muted"></span>
+      </div>
+      <div class="netbox"><canvas id="net"></canvas><div id="tip" class="tip"></div><div id="sel" class="sel" aria-live="polite"></div></div>
+      <div class="attack" id="attack">
+        <div class="attack-btns">
+          <span class="attack-l">Delete the roots of</span>
+          <button data-attack="Qwen">Qwen</button>
+          <button data-attack="google">Google</button>
+          <button data-attack="meta-llama">Meta</button>
+          <span class="attack-l">or</span>
+          <button data-attack="top10">The top 10 roots</button>
+          <button data-attack="random">10 random roots</button>
+          <button data-attack="reset" class="ghost">Restore</button>
+        </div>
+        <div class="attack-out"><span class="big" id="orphanPct">0.0%</span><span id="orphanText">Pick a set of base models to remove. Their descendants lose their lineage and fade out, and this counter shows the share of the whole ecosystem orphaned.</span></div>
+      </div>
+      <div id="legend" class="legend"></div>
+      <figcaption>Fig. 1. Sample of the lineage graph: the 700 largest hubs, every ancestor they need to reach a root, and 1,300 randomly chosen children. Scroll to zoom, hover for names, click a model to light up its lineage.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="plate wrap" id="degree">
+  <div class="gutter"><span class="numeral">II</span><span class="tag">Scale-free</span></div>
+  <div class="body">
+    <h2>A few parents, a huge number of children</h2>
+    <p id="degreeText">Most models have no children at all, and a handful have tens of thousands. The distribution of children per model has a heavy tail. On log–log axes it is close to a straight line, the signature of a scale-free network.</p>
+    <figure class="figure"><div id="ccdf" class="chart"></div>
+      <figcaption>Fig. 2. Complementary cumulative distribution of in-degree, with a maximum-likelihood power-law fit.</figcaption></figure>
+  </div>
+</section>
+
+<section class="plate wrap" id="pa">
+  <div class="gutter"><span class="numeral">III</span><span class="tag">Mechanism</span></div>
+  <div class="body">
+    <h2>The rich get richer</h2>
+    <p id="paText">Upload dates let us measure how many new children a model gains in a month, given how many it already has. If popular models attract new fine-tunes in proportion to their popularity, Π(k) ∝ k. That is the preferential attachment rule of the Barabási–Albert model.</p>
+    <figure class="figure"><div id="pachart" class="chart"></div>
+      <figcaption>Fig. 3. Attachment rate Π(k), January 2023 to November 2026. Grey dots are single values of k; filled dots are log-binned.</figcaption></figure>
+  </div>
+</section>
+
+<section class="plate wrap" id="orgs">
+  <div class="gutter"><span class="numeral">IV</span><span class="tag">Ancestry</span></div>
+  <div class="body">
+    <h2>Who is everyone's ancestor?</h2>
+    <p id="orgText">Every derived model was traced back to its root models and credited to the organisation that released those roots.</p>
+    <div class="grid2">
+      <figure class="figure"><div id="orgbars" class="chart"></div>
+        <figcaption>Fig. 4a. Share of all derived models.</figcaption></figure>
+      <figure class="figure"><div id="famarea" class="chart"></div>
+        <figcaption>Fig. 4b. New derived models each month, by family.</figcaption></figure>
     </div>
-    <div class="netbox"><canvas id="net"></canvas><div id="tip" class="tip"></div></div>
-    <div id="legend" class="legend"></div>
-    <p class="note">The full graph has hundreds of thousands of nodes. Shown here: the largest hubs, their ancestors, and a random sample of their children.</p>
   </div>
 </section>
 
-<section class="wrap" id="degree">
-  <h2><span class="num">02</span> A few parents, a huge number of children</h2>
-  <p id="degreeText">Most models have no children at all, and a handful have thousands. The distribution of children per model has a heavy tail. On log–log axes it falls on a nearly straight line, the signature of a scale-free network.</p>
-  <div class="panel"><div id="ccdf" class="chart"></div></div>
-</section>
-
-<section class="wrap" id="pa">
-  <h2><span class="num">03</span> The rich get richer</h2>
-  <p id="paText">Why does it look like this? Using upload dates, we can measure how many new children a model receives in a month, given how many it already has. If popular models attract new fine-tunes in proportion to their popularity, Π(k) ∝ k. That is the preferential attachment mechanism of the Barabási–Albert model.</p>
-  <div class="panel"><div id="pachart" class="chart"></div></div>
-</section>
-
-<section class="wrap" id="orgs">
-  <h2><span class="num">04</span> Who is everyone's ancestor?</h2>
-  <p id="orgText">We traced every derived model back to its root models and credited it to the organisation that released those roots.</p>
-  <div class="grid2">
-    <div class="panel"><h3>Share of all derived models</h3><div id="orgbars" class="chart"></div></div>
-    <div class="panel"><h3>New models each month, by family</h3><div id="famarea" class="chart"></div></div>
+<section class="plate wrap" id="gens">
+  <div class="gutter"><span class="numeral">V</span><span class="tag">Depth</span></div>
+  <div class="body">
+    <h2>Generations</h2>
+    <p id="genText">A fine-tune of a fine-tune of a quantization… How many steps separate a model from its original base model?</p>
+    <figure class="figure"><div id="genchart" class="chart"></div>
+      <figcaption>Fig. 5. Models by generation, the longest chain of derivations back to a root (log scale).</figcaption></figure>
   </div>
 </section>
 
-<section class="wrap" id="gens">
-  <h2><span class="num">05</span> Generations</h2>
-  <p id="genText">A fine-tune of a fine-tune of a quantization… How many steps separate a model from its original base model?</p>
-  <div class="panel"><div id="genchart" class="chart"></div></div>
+<section class="plate wrap" id="robust">
+  <div class="gutter"><span class="numeral">VI</span><span class="tag">Robustness</span></div>
+  <div class="body">
+    <h2>What if a base model disappeared?</h2>
+    <p id="robText">Suppose root models are withdrawn, for example through a licence change. We count how many derived models are left with no surviving ancestor. Removing the largest families first (an attack) is compared with removing roots at random (a failure), the classic robustness test for scale-free networks.</p>
+    <figure class="figure"><div id="robchart" class="chart"></div>
+      <figcaption>Fig. 6. Share of derived models orphaned as root models are removed. The random curve is the mean of 20 trials.</figcaption></figure>
+  </div>
 </section>
 
-<section class="wrap" id="robust">
-  <h2><span class="num">06</span> What if a base model disappeared?</h2>
-  <p id="robText">Suppose root models are withdrawn, for example through a licence change. We count how many derived models are left with no surviving ancestor. Removing the biggest families first (an attack) is compared with removing roots at random (a failure), the classic robustness test for scale-free networks.</p>
-  <div class="panel"><div id="robchart" class="chart"></div></div>
+<section class="plate wrap" id="hands">
+  <div class="gutter"><span class="numeral">VII</span><span class="tag">Uploaders</span></div>
+  <div class="body">
+    <h2>Hidden hands</h2>
+    <p id="handsText">Each link was credited to the account that uploaded the child model. The family tree turns out to be built by surprisingly few hands.</p>
+    <div class="grid2">
+      <figure class="figure"><div id="leaders" class="chart"></div>
+        <figcaption>Fig. 7a. The 12 accounts that created the most links, split by kind of link.</figcaption></figure>
+      <figure class="figure"><div id="burst" class="chart"></div>
+        <figcaption>Fig. 7b. New links each month: the top 10 uploaders against everyone else.</figcaption></figure>
+    </div>
+  </div>
 </section>
 
-<section class="wrap" id="explore">
-  <h2><span class="num">07</span> Explore a model</h2>
-  <p>Type a model name to see its line of descent.</p>
-  <div class="panel">
-    <input id="search" list="modelList" placeholder="e.g. meta-llama/Llama-3.1-8B" autocomplete="off">
+<section class="plate wrap" id="explore">
+  <div class="gutter"><span class="numeral">§</span><span class="tag">Explorer</span></div>
+  <div class="body">
+    <h2>Trace a model's lineage</h2>
+    <p>Type a model name to follow its line of descent back to a root.</p>
+    <input id="search" list="modelList" placeholder="e.g. meta-llama/Llama-3.1-8B-Instruct" autocomplete="off">
     <datalist id="modelList"></datalist>
     <div id="lineage"></div>
+    <h3>The register: most influential models</h3>
+    <div id="toptable"></div>
   </div>
-  <div class="panel"><h3>Most influential models</h3><div id="toptable"></div></div>
 </section>
 
-<section class="wrap method">
-  <h2>Method</h2>
-  <p><b>Data:</b> metadata of all public Hugging Face models, with lineage read from the <code>base_model</code> field of each model card. <b>Graph:</b> directed edge child → parent, labelled fine-tune / adapter / quantized / merge, analogous to a citation network. <b>Metrics:</b> degree distribution with an MLE power-law fit, preferential attachment Π(k) from timestamps, generations (the longest path to a root), descendants and PageRank, ancestry concentration, targeted vs. random robustness, path length and clustering, and Louvain communities. Code and data: see the GitHub repository.</p>
+<section class="plate wrap method">
+  <div class="gutter"><span class="numeral">¶</span><span class="tag">Method</span></div>
+  <div class="body">
+    <p><b>Data.</b> Metadata of all 3.28 million public Hugging Face models (daily hub-stats dump). Lineage is read from the <code>base_model</code> field of each model card. <b>Graph.</b> A directed edge goes from child to parent, labelled fine-tune, adapter, quantized or merge, analogous to a citation network. Self-loops were removed, and 27 edges were removed to break 11 cycles. <b>Metrics.</b> In-degree distribution with an MLE power-law fit; preferential attachment Π(k) from timestamps; generations (the longest path to a root); descendants and PageRank; ancestry concentration; targeted vs. random robustness; links per uploading account; path length and clustering; Louvain communities. Python, NetworkX, powerlaw, D3.</p>
+  </div>
 </section>
 </main>
-<footer class="wrap muted">Nabil Hasan · COMP 6917, Memorial University of Newfoundland · Fall 2026</footer>
+<footer class="wrap">Nabil Hasan · COMP 6917 Complex Networks · Memorial University of Newfoundland · 2026</footer>
 
 <script src="lib/d3.min.js"></script>
 <script src="app.js"></script>
+<script src="bg.js"></script>
 </body>
 </html>

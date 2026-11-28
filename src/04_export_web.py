@@ -34,6 +34,32 @@ def org_of(m):
     return m.split("/")[0] if "/" in m else m
 
 
+def uploaders(nodes, edges, top=12):
+    """Who creates the links? Credit each edge to the account that uploaded the child."""
+    author = nodes["author"].to_dict() if "author" in nodes else {}
+    e = edges.copy()
+    e["who"] = [author.get(c) or org_of(c) for c in e["child"]]
+    e["month"] = pd.to_datetime(e["createdAt"], utc=True, errors="coerce").dt.strftime("%Y-%m")
+    per = e["who"].value_counts()
+    n_top1 = max(1, int(round(len(per) * 0.01)))
+    leaders = per.index[:top].tolist()
+    by_rel = (e[e["who"].isin(leaders)].groupby(["who", "relation"]).size()
+              .unstack(fill_value=0).reindex(leaders))
+    top10 = set(per.index[:10])
+    e["group"] = ["top 10 uploaders" if w in top10 else "everyone else" for w in e["who"]]
+    monthly = e.dropna(subset=["month"]).groupby(["month", "group"]).size().unstack(fill_value=0).sort_index()
+    return {
+        "n_uploaders": int(len(per)),
+        "top1pct_share": float(per.iloc[:n_top1].sum() / per.sum()),
+        "top10_share": float(per.iloc[:10].sum() / per.sum()),
+        "leaders": [{"who": w, "total": int(per[w]),
+                     **{r: int(by_rel.at[w, r]) for r in by_rel.columns}} for w in leaders],
+        "monthly": {"month": monthly.index.tolist(),
+                    "top": monthly.get("top 10 uploaders", pd.Series(0, monthly.index)).astype(int).tolist(),
+                    "rest": monthly.get("everyone else", pd.Series(0, monthly.index)).astype(int).tolist()},
+    }
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     nodes = read_ids_as_str(os.path.join(PROC, "nodes.csv"), ["id"], low_memory=False).set_index("id")
@@ -102,6 +128,10 @@ def main():
         "org_share": tab("org_share_of_derived.csv", nrows=15),
         "top_models": tab("top_models_influence.csv", nrows=40),
     }
+    stats["uploaders"] = uploaders(nodes, edges)
+    rd = os.path.join(MET, "root_descendants.csv")
+    if os.path.exists(rd):
+        stats["top_roots"] = read_ids_as_str(rd, ["root"], nrows=10)["root"].tolist()
     json.dump(stats, open(os.path.join(OUT, "stats.json"), "w"), separators=(",", ":"), default=str)
     print(f"docs/data: {len(out_nodes)} nodes, {len(out_edges)} links")
 
